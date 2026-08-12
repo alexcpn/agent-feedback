@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agentfeedback
+      POSTGRES_USER: agentfeedback
+      POSTGRES_PASSWORD: agentfeedback
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentfeedback -d agentfeedback"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  af-control:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    environment:
+      AF_DATABASE_URL: postgres://agentfeedback:agentfeedback@postgres:5432/agentfeedback?sslmode=disable
+      AF_AUTO_MIGRATE: "true"
+      AF_SCHEDULER_INTERVAL: 5s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
